@@ -63,4 +63,27 @@ npm run build
 npm run lint
 ```
 
-The current deployment setup is for local development; production hosting requires deployment-specific database, HTTPS, secret management, CORS, and authentication hardening.
+## Deploying on Vercel
+
+Deploy the frontend and backend as **two Vercel projects** from this repository:
+
+### Frontend project
+
+1. Import `Fathimathuzahra/RouteGuard` into Vercel.
+2. Set **Root Directory** to `frontend` and **Framework Preset** to **Vite**. Do not use the repository root: `index.html` is inside `frontend`, which is why a root-level Vite build fails with “Cannot resolve entry module index.html”.
+3. Use `npm run build` as the build command and `dist` as the output directory.
+4. Set `VITE_API_BASE_URL` to `https://<your-backend-domain>/api` and `VITE_MAPBOX_ACCESS_TOKEN` to your public, domain-restricted Mapbox token.
+
+### Backend project
+
+1. Import the same repository again as a second Vercel project.
+2. Set **Root Directory** to `backend` and choose the **Django** framework/runtime, not Vite.
+3. Configure these environment variables:
+   - `DJANGO_SECRET_KEY`: a unique, private random value.
+   - `DJANGO_DEBUG`: `False`.
+   - `DJANGO_ALLOWED_HOSTS`: the backend's Vercel hostname (without `https://`).
+   - `DJANGO_CORS_ALLOWED_ORIGINS`: the frontend's full origin (for example, `https://routeguard.vercel.app`).
+   - `DATABASE_URL`: a managed PostgreSQL connection URL. SQLite is retained only as a local-development fallback; serverless local files are not durable.
+4. Apply the Django migrations to that database before creating accounts or trips: `python manage.py migrate` from the `backend` directory.
+
+Set environment variables for the Vercel Production environment (and Preview too, if using preview deployments), then redeploy both projects after changing them.
