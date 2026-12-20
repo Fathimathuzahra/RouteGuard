@@ -1,89 +1,131 @@
-# RouteGuard
+# RouteGuard 🚛🌦️
 
-Weather-aware truck routing built with React, Django REST Framework, Mapbox Directions, and Open-Meteo. Drivers can create an account, compare available route alternatives, inspect checkpoint weather and risk, and reopen or delete trips saved to their account.
+**Weather-Aware Truck Routing and Risk Assessment Platform**
 
-## Local setup
+RouteGuard is a full-stack web application designed to help truck drivers and fleet operators make safer travel decisions by analysing weather conditions along planned routes.
 
-### Backend
+Users can create an account, generate available driving route alternatives, inspect weather conditions at checkpoints, compare route risks and save their trips for future reference.
 
-From the repository root, in PowerShell:
+---
 
-```powershell
-cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-```
+## Overview
 
-For local development, Django uses SQLite and defaults to `http://127.0.0.1:8000`. Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` in the environment when changing from local development. Set a unique secret key and disable debug for any deployment.
+Traditional route planning mainly focuses on distance and travel time. RouteGuard adds weather-based risk analysis to help users understand potentially hazardous conditions before and during a journey.
 
-### Frontend
+The application combines mapping, routing, weather forecasting and risk assessment into a single platform.
 
-Create `frontend/.env.local`:
+### Key Features
 
-```dotenv
-VITE_MAPBOX_ACCESS_TOKEN=your_mapbox_public_token
-VITE_API_BASE_URL=http://127.0.0.1:8000/api
-```
+- **User Authentication:** Register and log in using token-based authentication.
+- **Trip Planning:** Enter origin, destination, departure date, time and truck load weight.
+- **Alternative Routes:** Retrieve up to three available driving routes using Mapbox Directions.
+- **Weather Integration:** Retrieve checkpoint weather forecasts using Open-Meteo.
+- **Checkpoint Analysis:** Evaluate wind, rainfall and snowfall conditions along routes.
+- **Weather Risk Assessment:** Classify checkpoints into Low, Moderate, High, Severe and No Travel risk levels.
+- **Load-Aware Risk Evaluation:** Apply load-dependent wind safety rules.
+- **Route Comparison:** Compare routes based on weather risk and estimated travel duration.
+- **Route Recommendation:** Prioritise routes with fewer severe-risk miles, fewer high-risk miles, lower average risk and shorter duration.
+- **Interactive Map:** Visualise routes, checkpoints and weather-related information.
+- **Trip Management:** Save, reopen and delete trips associated with the authenticated account.
+- **Retry Analysis:** Retry missing route analyses without duplicating already saved routes.
+- **User Preferences:** Set default cargo weight and checkpoint interval in Settings.
 
-Then, from the repository root:
+---
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+## Technology Stack
 
-Open the Vite URL printed in the terminal. The Mapbox token enables geocoding, route alternatives, and route maps. Open-Meteo supplies checkpoint weather forecasts and does not require an API key.
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Styling | CSS |
+| Backend | Python, Django, Django REST Framework |
+| Authentication | Django REST Framework Token Authentication |
+| Database | SQLite (local development), PostgreSQL (production configuration) |
+| Mapping | Mapbox GL JS |
+| Routing and Geocoding | Mapbox Directions API, Mapbox Geocoding |
+| Weather | Open-Meteo API |
+| API Communication | REST API |
+| Version Control | Git, GitHub |
+| Deployment | Vercel |
 
-## Using the application
+---
 
-1. Register an account or sign in. Trip endpoints require token authentication and each account only sees its own trips.
-2. Enter origin, destination, departure time, and cargo weight in the trip planner.
-3. Review the routes returned by Mapbox (up to three), sampled weather checkpoints, risk summaries, route recommendation, and forecast heatmap.
-4. Open a saved trip from the overview to compare its persisted routes and weather again.
-5. If a route or weather request fails, reopen the saved trip and select **Retry analysis** to analyze missing route alternatives without duplicating already saved routes.
-6. Set a default load weight and checkpoint interval in **Settings**; these preferences are stored in the current browser and prefill new trips.
+## Application Workflow
 
-Risk uses the assessment thresholds for wind, rain, and snow, including the load-dependent wind rules. Recommendations prioritize severe miles, high-risk miles, average risk, then travel duration. Forecasts are decision support, not official road-safety advice.
+1. A user registers or logs in.
+2. The user enters the trip details, including origin, destination, departure time and cargo weight.
+3. The frontend sends the trip request to the Django REST API.
+4. The backend retrieves available driving route alternatives from Mapbox.
+5. Weather information is collected at checkpoints along each route.
+6. The risk assessment engine evaluates weather conditions and applies load-dependent wind rules.
+7. The application calculates route risk summaries and compares available alternatives.
+8. The recommended route and analysis results are displayed on the map.
+9. Trip information and analysed route data are saved for future access.
 
-## Validation
+---
 
-```powershell
-cd backend
-python manage.py check
-python manage.py test apps.trips
-```
+## Weather Risk Assessment
 
-```powershell
-cd frontend
-npm run build
-npm run lint
-```
+RouteGuard evaluates weather conditions using defined assessment thresholds.
 
-## Deploying on Vercel
+### Wind Speed
 
-Deploy the frontend and backend as **two Vercel projects** from this repository:
+| Wind speed | Risk |
+|---|---|
+| Below 25 mph | Low |
+| 25–34 mph | Moderate |
+| 35–44 mph | High |
+| 45–54 mph | Severe |
+| 55 mph or above | No Travel |
 
-### Frontend project
+### Rainfall
 
-1. Import `Fathimathuzahra/RouteGuard` into Vercel.
-2. Set **Root Directory** to `frontend` and **Framework Preset** to **Vite**. Do not use the repository root: `index.html` is inside `frontend`, which is why a root-level Vite build fails with “Cannot resolve entry module index.html”.
-3. Use `npm run build` as the build command and `dist` as the output directory.
-4. Set `VITE_API_BASE_URL` to `https://<your-backend-domain>/api` and `VITE_MAPBOX_ACCESS_TOKEN` to your public, domain-restricted Mapbox token.
+| Rainfall intensity | Risk |
+|---|---|
+| Below 0.10 in/hr | Low |
+| 0.10–0.25 in/hr | Moderate |
+| 0.25–0.50 in/hr | High |
+| 0.50–1.00 in/hr | Severe |
+| Above 1.00 in/hr | No Travel |
 
-### Backend project
+### Snowfall
 
-1. Import the same repository again as a second Vercel project.
-2. Set **Root Directory** to `backend` and choose the **Django** framework/runtime, not Vite.
-3. Configure these environment variables:
-   - `DJANGO_SECRET_KEY`: a unique, private random value.
-   - `DJANGO_DEBUG`: `False`.
-   - `DJANGO_ALLOWED_HOSTS`: the backend's Vercel hostname (without `https://`).
-   - `DJANGO_CORS_ALLOWED_ORIGINS`: the frontend's full origin (for example, `https://routeguard.vercel.app`).
-   - `DATABASE_URL`: a managed PostgreSQL connection URL. SQLite is retained only as a local-development fallback; serverless local files are not durable.
-4. Apply the Django migrations to that database before creating accounts or trips: `python manage.py migrate` from the `backend` directory.
+| Snowfall intensity | Risk |
+|---|---|
+| Below 0.5 in/hr | Low |
+| 0.5–1.0 in/hr | Moderate |
+| 1.0–2.0 in/hr | High |
+| 2.0–3.0 in/hr | Severe |
+| Above 3.0 in/hr | No Travel |
 
-Set environment variables for the Vercel Production environment (and Preview too, if using preview deployments), then redeploy both projects after changing them.
+### Load-Dependent Wind Rules
+
+- Wind speed of 55 mph or above: No Travel for any load.
+- Wind speed of 45–54 mph with a load above 30,000 lb: No Travel.
+- Wind speed of 35–44 mph with a load above 40,000 lb: Severe risk.
+
+### Route Recommendation
+
+Routes are prioritised using the following order:
+
+1. Fewest severe-risk miles.
+2. Fewest high-risk miles.
+3. Lowest average risk.
+4. Shortest estimated travel duration.
+
+Weather checkpoints and arrival times are estimated along the available route geometry. Weather forecasts are decision-support information and are not a replacement for official road-safety guidance.
+
+---
+Live link : https://route-guard-chi.vercel.app/
+## Author
+
+**Fathimathu Zahra**
+
+Full Stack Developer
+
+- GitHub: https://github.com/Fathimathuzahra
+- LinkedIn: https://www.linkedin.com/in/fathimathuzahravp/
+
+---
+
+**RouteGuard – Making weather-aware route planning easier and safer.**
